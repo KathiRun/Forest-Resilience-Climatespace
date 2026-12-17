@@ -1,11 +1,6 @@
 # ==============================================================================
-# Multi-panel figure per functional biome (Nature Communications style)
+# Multi-panel figure per functional biome
 #
-# Layout of each figure (2 x 2):
-#   a (top-left):     AC1 (TAC)  ~ PC1
-#   b (top-right):    Variance   ~ PC1
-#   c (bottom-left):  Sensitivity ~ PC1
-#   d (bottom-right): PCA biplot of the bioclimatic variables
 #
 # Key features:
 #   - PC1 is oriented per biome so that higher PC1 = warmer (temperature-related
@@ -27,7 +22,7 @@
 # Inputs:
 #   01_tidy_data/all_data_combined_subsampled_100perbin.csv
 #   04_table_outputs/Correlogram_threshold_distances.csv
-#   04_table_outputs/PCA/PCA_loadings.csv   (or 04_table_outputs/PCA_loadings.csv)
+#   04_table_outputs/PCA_loadings.csv
 #   05_data_outputs/PCA/PCA_model_<g>_env2.rds
 #
 # Outputs:
@@ -86,9 +81,8 @@ direction_labels <- list(
 
 path_subsample <- here("01_tidy_data", "all_data_combined_subsampled_100perbin.csv")
 path_corr      <- here("04_table_outputs", "Correlogram_threshold_distances.csv")
-path_loadings  <- c(here("04_table_outputs", "PCA", "PCA_loadings.csv"),
-                    here("04_table_outputs", "PCA_loadings.csv"))
-path_loadings  <- path_loadings[file.exists(path_loadings)][1]
+path_loadings  <- here("04_table_outputs", "PCA_loadings.csv")
+
 path_pca_dir   <- here("05_data_outputs", "PCA")
 
 output_plot <- here("03_plots", "Figure_panels")
