@@ -271,7 +271,7 @@ col_quadratic <- "#5c002c"
 path_data       <- here("01_tidy_data", "all_data_combined.csv")
 path_subsample  <- here("01_tidy_data",
                         "all_data_combined_subsampled_100perbin.csv")
-path_loadings   <- here("04_table_outputs", "PCA_loadings.csv")
+path_loadings   <- here("04_table_outputs", "PCA", "PCA_loadings.csv")
 
 output_plot    <- here("03_plots")
 output_tabl    <- here("04_table_outputs")
@@ -322,6 +322,9 @@ df_sub %>% count(biome_name, pc1_bin) %>% print(n = Inf)
 # Spline correlograms of the residuals of AC1 ~ PC1 give, per biome, the distance
 # (km) at which spatial correlation drops below `corr_cutoff`. This distance is
 # used for the RAC of all three metrics.
+
+df_sub <- read.csv(here("01_tidy_data", "all_data_combined_subsampled_100perbin.csv"))
+biomes <- biome_order[biome_order %in% unique(df_sub$biome_name)]
 
 corr_csv <- file.path(output_tabl, "Correlogram_threshold_distances.csv")
 

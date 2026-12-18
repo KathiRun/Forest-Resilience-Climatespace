@@ -151,12 +151,9 @@ get_y_breaks <- function(y_values, n_breaks = 8, digits = NULL, trans = NULL) {
 # Palette after orientation: low -> high PC1
 #   temperature axis: cold (blue) -> warm (red)
 #   water axis:       dry (red)   -> wet (blue)
-get_palette <- function(axis_type) {
-  if (axis_type == "temperature") {
-    c("#313695", "#4575B4", "#ABD9E9", "#FFFFBF", "#FDAE61", "#D73027", "#A50026")
-  } else {
-    c("#A50026", "#D73027", "#FDAE61", "#FFFFBF", "#ABD9E9", "#4575B4", "#313695")
-  }
+# Palette along the oriented PC1: low (colder / wetter, blue) -> high (hotter / drier, red)
+get_palette <- function() {
+  c("#313695", "#4575B4", "#ABD9E9", "#FFFFBF", "#FDAE61", "#D73027", "#A50026")
 }
 
 theme_nature <- function(base_size = 7) {
@@ -462,8 +459,8 @@ for (b in biomes) {
   # Nature Communications: 180 mm = full page width
   ggsave_logged(file.path(output_plot, paste0(fname, ".svg")), panel,
                 width = 180, height = 135, units = "mm")
-  ggsave_logged(file.path(output_plot, paste0(fname, ".pdf")), panel,
-                width = 180, height = 135, units = "mm", device = cairo_pdf)
+  ggsave_logged(file.path(output_plot, paste0(fname, ".jpg")), panel,
+                width = 180, height = 135, units = "mm", dpi = 300)
 }
 
 write.csv(bind_rows(stats_rows), file.path(output_tabl, "Panel_statistics.csv"),
