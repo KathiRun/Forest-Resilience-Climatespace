@@ -1,5 +1,5 @@
 # ==============================================================================
-# Multi-panel figure per functional biome (Nature Communications style)
+# Multi-panel figure per functional biome
 #
 # Layout of each figure (2 x 2):
 #   a (top-left):     AC1 (TAC)  ~ PC1
@@ -27,7 +27,7 @@
 # Inputs:
 #   01_tidy_data/all_data_combined_subsampled_100perbin.csv
 #   04_table_outputs/Correlogram_threshold_distances.csv
-#   04_table_outputs/PCA/PCA_loadings.csv   (or 04_table_outputs/PCA_loadings.csv)
+#   04_table_outputs/PCA/PCA_loadings.csv
 #   05_data_outputs/PCA/PCA_model_<g>_env2.rds
 #
 # Outputs:

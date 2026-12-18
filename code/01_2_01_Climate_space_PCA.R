@@ -15,7 +15,7 @@
 #   4. Combine and save PCA loadings
 #
 # Inputs:
-#   05_data_outputs/PCA/points_clim_grps90_<g>.csv   (one file per biome, from 01_1)
+#   05_data_outputs/by_grps90_cleaned/points_clim_grps90_<g>.csv   (one file per biome, from 01_1)
 #       Columns used: ID, lon, lat, grps90 and the climate variables below
 #
 # Outputs:
@@ -174,35 +174,35 @@ for (g in groups_to_run) {
     )
     
     # Biplot
-    p <- autoplot(pca_model,
-                  loadings              = TRUE,
-                  loadings.label        = TRUE,
-                  loadings.label.repel  = TRUE,
-                  loadings.colour       = "#377EB8",
-                  loadings.label.colour = "black",
-                  loadings.label.size   = 2.5,
-                  loadings.label.family = plot_font,
-                  colour = "grey80",
-                  alpha  = 0.3,
-                  size   = 0.8) +
-      ggtitle(paste("Group", g))
+    #p <- autoplot(pca_model,
+    #              loadings              = TRUE,
+    #              loadings.label        = TRUE,
+    #              loadings.label.repel  = TRUE,
+    #              loadings.colour       = "#377EB8",
+    #              loadings.label.colour = "black",
+    #              loadings.label.size   = 2.5,
+    #              loadings.label.family = plot_font,
+    #              colour = "grey80",
+    #              alpha  = 0.3,
+     #             size   = 0.8) +
+    #  ggtitle(paste("Group", g))
     
     # Symmetric y-axis around 0, based on the plotted range
-    y_range <- ggplot_build(p)$layout$panel_params[[1]]$y.range
-    y_max   <- max(abs(y_range))
+   # y_range <- ggplot_build(p)$layout$panel_params[[1]]$y.range
+    #y_max   <- max(abs(y_range))
     
-    p <- p +
-      geom_hline(yintercept = 0, linetype = "dashed", color = "grey70") +
-      geom_vline(xintercept = 0, linetype = "dashed", color = "grey70") +
-      scale_y_continuous(limits = c(-y_max, y_max),
-                         expand = expansion(mult = 0, add = 0)) +
-      coord_fixed() +
-      theme_nature()
+   # p <- p +
+     # geom_hline(yintercept = 0, linetype = "dashed", color = "grey70") +
+     # geom_vline(xintercept = 0, linetype = "dashed", color = "grey70") +
+     # scale_y_continuous(limits = c(-y_max, y_max),
+      #                   expand = expansion(mult = 0, add = 0)) +
+     # coord_fixed() +
+     # theme_nature()
     
-    ggsave(file.path(output_plot_PCA, paste0("PCA_biplot_", g, "_", env_name, ".png")),
-           p, width = 88, height = 68, units = "mm", dpi = 900)
+    #ggsave(file.path(output_plot_PCA, paste0("PCA_biplot_", g, "_", env_name, ".png")),
+         #  p, width = 88, height = 68, units = "mm", dpi = 900)
     
-    rm(df_env, df_pca, pca_model, p)
+    rm(df_env, df_pca, pca_model)
   }
   
   # Save the scores of this biome
