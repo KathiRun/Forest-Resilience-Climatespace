@@ -21,7 +21,7 @@
 #
 # Inputs:
 #   05_data_outputs/PCA/points_grps90_<g>_PCA_scores.csv
-#       Columns used: lon, lat, grps90, PC1_env2 (PC scores from the PCA step)
+#       Columns used: lon, lat, grps90, PC1_env2, PC2_env2 (PC scores from the PCA step)
 #
 # Outputs:
 #   05_data_outputs/PCA_quantiles_sampled/points_grps90_<g>_PC1_sample10k.csv
@@ -70,12 +70,13 @@ seed           <- 354
 
 # Diagnostic plots per biome (PC1 histogram with bin edges, points per bin before
 # and after sampling). The sampled data are written either way.
-plot_per_group <- FALSE
+plot_per_group <- TRUE
 
 # Biome-specific outlier filters, applied to the raw points before binning.
 # Biome 2 (Boreal) has one point whose PC1 is far off the rest of the cloud.
+# Currently empty (no outlier removal); uncomment entries to re-enable.
 outlier_filters <- list(
-  "2" = function(df) df[PC1_env2 >= -10]
+  # "2" = function(df) df[PC1_env2 >= -10]   # biome-2 outlier removal, commented out for now
 )
 
 # ---- Paths
@@ -101,7 +102,7 @@ for (g in groups_to_run) {
     next
   }
   
-  df <- fread(group_file, select = c("lon", "lat", "grps90", "PC1_env2"))
+  df <- fread(group_file, select = c("lon", "lat", "grps90", "PC1_env2", "PC2_env2"))
   
   outlier_filter <- outlier_filters[[as.character(g)]]
   if (!is.null(outlier_filter)) df <- outlier_filter(df)

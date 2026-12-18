@@ -23,7 +23,7 @@
 #       full bioclimatic space (PC1_env2)
 #   05_data_outputs/PCA_quantiles_sampled/points_grps90_<g>_PC1_sample10k.csv
 #       stratified sample (PC1_env2)
-#   01_tidy_data/NewSampling/all_data_combined_subsampled_100perbin.csv
+#   01_tidy_data/all_data_combined_subsampled_100perbin.csv
 #       final analysed subsample (columns biome_num, PC1_env2)
 #
 # Outputs:
@@ -70,7 +70,7 @@ theme_nature <- function(base_size = 7) {
 # ---- Paths
 full_dir        <- here("05_data_outputs", "PCA")          # full space
 sample_dir      <- here("05_data_outputs", "PCA_quantiles_sampled")  # stratified sample
-final_file      <- here("01_tidy_data", "NewSampling",
+final_file      <- here("01_tidy_data",
                         "all_data_combined_subsampled_100perbin.csv") # analysed subsample
 output_plot_dir <- here("03_plots", "PCA_quantiles_sampled")
 
@@ -82,8 +82,9 @@ groups_to_run <- 2:12
 
 # Same outlier filter as in the sampling script, applied to the full space
 # (biome 2, Boreal, has one point whose PC1 is far off the rest of the cloud).
+# Currently empty (no outlier removal); uncomment entries to re-enable.
 outlier_filters <- list(
-  "2" = function(df) df[PC1_env2 >= -10]
+  # "2" = function(df) df[PC1_env2 >= -10]   # biome-2 outlier removal, commented out for now
 )
 
 # ---- Lookups

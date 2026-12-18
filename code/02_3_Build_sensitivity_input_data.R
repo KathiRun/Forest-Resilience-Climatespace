@@ -143,6 +143,7 @@ final_list <- lapply(split_dt, function(dt) list(
   wat.ts  = dt$wat.ts
 ))
 
+dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
 save(final_list, file = path_out)
 message("Saved ", length(final_list), " points (", unique(rows_per_id),
         " months each) to ", path_out)

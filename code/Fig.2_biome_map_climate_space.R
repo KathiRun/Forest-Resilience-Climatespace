@@ -11,7 +11,7 @@
 #   done separately for each biome.
 #
 # Inputs:
-#   PC1_sample10k_allgroups.csv
+#   05_data_outputs/PCA_quantiles_sampled/PC1_sample10k_allgroups.csv
 #   functional_biomes_1_12.shp (Functional biome polygons (attribute grps90 = biome ID))
 #
 # Outputs:
@@ -30,7 +30,7 @@ library(scales)
 library(here)
 
 # Paths (relative to the project root)
-path_samples <- here("00_raw_data", "PC1_sample10k_allgroups.csv")
+path_samples <- here("05_data_outputs", "PCA_quantiles_sampled", "PC1_sample10k_allgroups.csv")
 path_biomes  <- here("00_raw_data", "Shp_files_functional_biomes",
                      "functional_biomes_1_12.shp")
 output_plot  <- here("03_plots")

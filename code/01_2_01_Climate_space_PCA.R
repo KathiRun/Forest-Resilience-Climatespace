@@ -15,7 +15,7 @@
 #   4. Combine and save PCA loadings
 #
 # Inputs:
-#   by_grps90/points_clim_grps90_<g>.csv   (one file per biome)
+#   05_data_outputs/by_grps90_cleaned/points_clim_grps90_<g>.csv   (one file per biome, from 01_1)
 #       Columns used: ID, lon, lat, grps90 and the climate variables below
 #
 # Outputs:
@@ -112,7 +112,7 @@ groups_to_run   <- 1:12     # biome IDs (grps90)
 env_sets_to_run <- "env2"   # which variable sets to run (names of env_sets)
 
 # Paths
-input_dir       <- here("by_grps90")
+input_dir       <- here("05_data_outputs", "by_grps90_cleaned")
 output_plot_PCA <- here("03_plots", "PCA")
 output_tab_PCA  <- here("04_table_outputs", "PCA")
 output_data_PCA <- here("05_data_outputs", "PCA")

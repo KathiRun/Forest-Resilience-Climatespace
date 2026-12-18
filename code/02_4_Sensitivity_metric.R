@@ -23,7 +23,7 @@
 #   6. Summary table per site
 #
 # Inputs:
-#   functions_sensitivity_metrics.R   (model functions)
+#   code/functions_sensitivity_metric.R   (model functions)
 #   dataSensitivity/Data_list.RData
 #       object `final_list`: one item per site, itself a list of monthly vectors
 #       (NDVI and each climate variable) from Jan 2001 to Dec 2020. The item
@@ -74,8 +74,8 @@ for (d in c(results_dir, extracted_dir, sens_dir)) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
-# Model functions (vsi, vsiSafe, compileCoefTiles, Proj, anomCalcNew, ...)
-source(file.path("functions_sensitivity_metric.R"))
+# Model functions (vsi, compileCoefTiles, Proj, anomCalcNew, ...)
+source(here("code", "functions_sensitivity_metric.R"))
 
 # ---- Helper functions
 # Read the column `x` of a csv file written by the pipeline
@@ -101,7 +101,7 @@ save_sens <- function(x, name) {
 
 
 # ---- 2. Run the sensitivity model for every site -----------------------------
-# The model is run per site with vsiSafe(), i.e. vsi() wrapped in tryCatch: a
+# The model is run per site with vsi() wrapped in tryCatch: a
 # degenerate site returns all-NA (with the attribute "vsiError") instead of
 # aborting the whole cluster job. NDVI is rescaled inside the model functions
 # (see the functions file).
@@ -112,10 +112,10 @@ if (run_vsi) {
   
   load(file.path(data_dir, "Data_list.RData"))   # provides `final_list`
   site_list <- final_list
-  site_list <- site_list[1:10]                 # uncomment for a quick test
+  # site_list <- site_list[1:10]                 # uncomment for a quick test
   
   cl <- makeCluster(n_cores)
-  clusterExport(cl, c("vsi", "vsiSafe", "safeRobP", "safeConfint", "det.func",
+  clusterExport(cl, c("vsi", "det.func",
                       "r2ww", "z.func", "colSds"),
                 envir = environment())
   clusterEvalQ(cl, { library(MASS); library(sfsmisc) })
@@ -124,8 +124,19 @@ if (run_vsi) {
   # variables of the main session
   results <- tryCatch(
     parLapply(cl, site_list, function(pixel, init_year, end_year, ndvi_thresh, n_iter) {
-      vsiSafe(pixel, init.y = init_year, end.y = end_year,
-              ndviThresh = ndvi_thresh, niter = n_iter)
+      tryCatch(
+        vsi(ndvi.ts = pixel$ndvi.ts, temp.ts = pixel$temp.ts, rad.ts = pixel$rad.ts, wat.ts = pixel$wat.ts,
+            init.y = init_year, end.y = end_year,
+            ndviThresh = ndvi_thresh, niter = n_iter),
+        error = function(e) {
+          # All-NA input gives vsi()'s all-NA result structure
+          na_ts <- rep(NA_real_, length(pixel$ndvi.ts))
+          out <- vsi(ndvi.ts = na_ts, temp.ts = na_ts, rad.ts = na_ts, wat.ts = na_ts,
+                     init.y = init_year, end.y = end_year)
+          attr(out, "vsiError") <- conditionMessage(e)
+          out
+        }
+      )
     }, init_year = init_year, end_year = end_year,
     ndvi_thresh = ndvi_thresh, n_iter = n_iter),
     finally = stopCluster(cl)

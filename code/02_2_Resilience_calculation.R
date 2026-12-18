@@ -59,8 +59,8 @@ digits_out   <- 10      # decimals kept in the output
 
 # ---- Paths
 path_ndvi   <- here("NDVI_long.csv")
-path_out    <- here("AC1VAR_results.csv")
-path_errors <- here("AC1VAR_errors.csv")
+path_out    <- here("dataSensitivity", "AC1VAR_results.csv")
+path_errors <- here("dataSensitivity", "AC1VAR_errors.csv")
 
 
 # ---- 2. Per-series calculation -----------------------------------------------

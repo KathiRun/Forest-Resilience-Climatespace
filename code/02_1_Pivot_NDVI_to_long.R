@@ -28,7 +28,7 @@
 #       Columns: id, <date>_<band> columns (and optionally geometry, batch_index)
 #
 # Outputs:
-#   dataSensitivity/NDVI_long.csv
+#   NDVI_long.csv
 #       Columns: id, date, NDVI, SummaryQA
 #
 # Required packages (install beforehand):

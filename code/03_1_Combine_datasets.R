@@ -19,7 +19,7 @@
 #
 # Inputs:
 #   gee_exports/sample_points_with_composite_UUID.csv         sample points (left table, column id)
-#   AC1VAR_results.csv                                        temporal autocorrelation and variance (column id)
+#   dataSensitivity/AC1VAR_results.csv                        temporal autocorrelation and variance (column id)
 #   dataSensitivity/robust_results/sensitivity/summary.csv    sensitivity (columns ID2, Sens)
 #                                                   
 #
@@ -36,7 +36,7 @@
 library(data.table)   # fast csv reading/writing and joins
 library(here)         # project-relative paths (run from the project root)
 
-path_points      <- here("sample_points_with_composite_UUID.csv")
+path_points      <- here("gee_exports", "sample_points_with_composite_UUID.csv")
 path_ac1var      <- here("dataSensitivity", "AC1VAR_results.csv")
 path_sensitivity <- here("dataSensitivity", "robust_results", "sensitivity", "summary.csv")
 path_out         <- here("01_tidy_data", "all_data_combined.csv")

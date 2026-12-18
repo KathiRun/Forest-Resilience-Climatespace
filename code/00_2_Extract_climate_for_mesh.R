@@ -13,12 +13,12 @@
 #   3. Extract climate values per biome
 #
 # Inputs:
-#   gee_exports/global_raster_clim.tif   multi-band raster of climate layers
+#   global_raster_clim.tif               multi-band raster of climate layers
 #   grid_points_biomes_mesh.csv          point mesh
 #       Columns: lon, lat, grps90, ID
 #
 # Outputs:
-#   by_grps90/points_clim_grps90_<g>.csv
+#   05_data_outputs/by_grps90/points_clim_grps90_<g>.csv
 #       Point table (lon, lat, grps90, ID) plus one column per climate layer
 #
 # Required packages (install beforehand):
@@ -32,9 +32,9 @@ library(terra)       # raster extraction
 library(tidyverse)   # readr::write_csv
 library(here)        # project-relative paths (run from the project root)
 
-path_raster <- here("gee_exports", "global_raster_clim.tif")
+path_raster <- here("global_raster_clim.tif")
 path_points <- here("grid_points_biomes_mesh.csv")
-out_dir     <- here("by_grps90")
+out_dir     <- here("05_data_outputs", "by_grps90")
 
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
