@@ -15,7 +15,7 @@
 #   4. Combine and save PCA loadings
 #
 # Inputs:
-#   05_data_outputs/by_grps90_cleaned/points_clim_grps90_<g>.csv   (one file per biome, from 01_1)
+#   05_data_outputs/PCA/points_clim_grps90_<g>.csv   (one file per biome, from 01_1)
 #       Columns used: ID, lon, lat, grps90 and the climate variables below
 #
 # Outputs:

@@ -1,10 +1,9 @@
 # ==============================================================================
-# Relationship between resilience metrics and bioclimatic space (PC1 or PC2)
+# Relationship between resilience metrics and bioclimatic space (PC1)
 #
 # Description:
 #   For each functional biome, three resilience metrics are related to the
-#   position along a biome-specific bioclimatic axis (PC1_env2 or PC2_env2,
-#   chosen with `pc_axis`):
+#   position along the biome-specific bioclimatic axis (PC1_env2):
 #     - TAC (temporal autocorrelation at lag 1 (plotted as "AC1"))
 #     - Variance
 #     - Sens (sensitivity)
@@ -12,32 +11,21 @@
 #   bin). Linear and quadratic relationships are tested, correcting for spatial
 #   autocorrelation with a residual autocovariate (RAC).
 #
-#   pc_axis = "PC1" gives the figures and tables of the paper. pc_axis = "PC2"
-#   runs the same analysis along PC2, on the same subsample (still stratified
-#   by PC1 bin, so the points are not evenly spread along PC2), and writes to
-#   03_plots/PC2/ and 04_table_outputs/PC2/.
-#
 # Workflow:
-#   1.  Setup and parameters
-#   2.  Helper functions
-#   3.  Lookups
-#   4.  Paths
-#   5.  Data preparation and stratified subsampling
-#   6.  Spatial autocorrelation (correlograms -> RAC distance thresholds)
-#   7.  Model fitting and selection (null / linear / quadratic, nested F-tests)
-#   8.  Final response-curve plots, RAC-corrected statistics, parabola vertices
-#   9.  Supplementary tables
+#   1.  Setup, helper functions, lookups, data preparation
+#   2.  Stratified subsampling
+#   3.  Spatial autocorrelation (correlograms -> RAC distance thresholds)
+#   4.  Model fitting and selection (null / linear / quadratic, nested F-tests)
+#   5.  Final response-curve plots, RAC-corrected statistics, parabola vertices
+#   7.  Supplementary tables
 #
 # Inputs:
-#   01_tidy_data/all_data_combined.csv     (from 03_1; columns used: biome_num,
-#                                           pc1_bin, PC1_env2, PC2_env2 (only for
-#                                           pc_axis = "PC2"), lon, lat, TAC, Variance, Sens)
-#   04_table_outputs/PCA/PCA_loadings.csv  (from 01_2_01)
+#   all_data_combined.csv
+#   PCA_loadings.csv
 #
 # Outputs:
-#   pc_axis = "PC1": Figure 3-6 and Supplementary Figures 2-12,
-#                    Supplementary Tables 3-6
-#   pc_axis = "PC2": the same plots and tables in 03_plots/PC2/ and 04_table_outputs/PC2/
+#   Figure 3-6 and Supplementary Figures 2-12
+#   Supplementary Tables 3-6
 #
 # Required packages (install beforehand):
 #   here, tidyverse, patchwork, scales, spdep, gridExtra, ggtext, flextable,
@@ -59,7 +47,6 @@ library(flextable)   # formatted supplementary tables
 # Also used via '::': ncf, png, sp
 
 # ---- Analysis parameters
-pc_axis          <- "PC1"  # bioclimatic axis on the x-axis: "PC1" or "PC2"
 seed             <- 123    # random seed (subsampling, correlograms)
 n_per_bin        <- 100    # points sampled per biome and PC1 bin
 corr_cutoff      <- 0.1    # correlation below which spatial autocorrelation is ignored
@@ -130,9 +117,8 @@ get_y_breaks <- function(y_values, n_breaks = 8, digits = NULL, trans = NULL) {
   list(breaks = breaks, labels = labels)
 }
 
-# Colour palette for a biome. The colour direction depends on the sign of the
-# loading (on `pc_axis`) of mean annual temperature (cold biomes) or precipitation
-# (other biomes).
+# Colour palette for a biome. The colour direction depends on the sign of the PC1
+# loading of mean annual temperature (cold biomes) or precipitation (other biomes).
 get_palette <- function(biome_name, loadings_df) {
   
   is_cold_biome <- biome_name %in% c("Boreal", "Cool Temperate")
@@ -140,13 +126,13 @@ get_palette <- function(biome_name, loadings_df) {
   
   loading <- loadings_df %>%
     filter(biome_name == !!biome_name, Variable == var_needed) %>%
-    pull(!!pc_axis)
+    pull(PC1)
   
   if (length(loading) == 0) {
-    stop("No ", pc_axis, " loading found for ", var_needed, " in biome: ", biome_name)
+    stop("No PC1 loading found for ", var_needed, " in biome: ", biome_name)
   }
   if (length(loading) > 1) {
-    warning("Multiple ", pc_axis, " loadings found for ", var_needed, " in biome: ",
+    warning("Multiple PC1 loadings found for ", var_needed, " in biome: ",
             biome_name, " - using the first one.")
     loading <- loading[1]
   }
@@ -285,15 +271,10 @@ col_quadratic <- "#5c002c"
 path_data       <- here("01_tidy_data", "all_data_combined.csv")
 path_subsample  <- here("01_tidy_data",
                         "all_data_combined_subsampled_100perbin.csv")
-path_loadings   <- here("04_table_outputs", "PCA", "PCA_loadings.csv")
+path_loadings   <- here("04_table_outputs", "PCA_loadings.csv")
 
-# Column of the chosen axis, and axis label of all plots
-pc_col   <- paste0(pc_axis, "_env2")
-pc_label <- paste0("Bioclimatic space (", pc_axis, ")")
-
-# PC1 outputs go to the main folders, other axes to a sub-folder named after the axis
-output_plot    <- if (pc_axis == "PC1") here("03_plots") else here("03_plots", pc_axis)
-output_tabl    <- if (pc_axis == "PC1") here("04_table_outputs") else here("04_table_outputs", pc_axis)
+output_plot    <- here("03_plots")
+output_tabl    <- here("04_table_outputs")
 
 for (d in c(output_plot, output_tabl,
             file.path(output_plot, responses))) {
@@ -303,10 +284,10 @@ for (d in c(output_plot, output_tabl,
 
 # ---- 5. Data preparation -----------------------------------------------------
 
-# PC range of each biome (used for x-axis limits and colour scales)
-get_pc_limits <- function(df_biome) {
-  data.frame(pc_min = min(df_biome$PC, na.rm = TRUE),
-             pc_max = max(df_biome$PC, na.rm = TRUE))
+# PC1 range of each biome (used for x-axis limits and colour scales)
+get_pc1_limits <- function(df_biome) {
+  data.frame(pc1_min = min(df_biome$PC1_env2, na.rm = TRUE),
+             pc1_max = max(df_biome$PC1_env2, na.rm = TRUE))
 }
 
 # PCA loadings (for colour palettes), with biome names
@@ -314,13 +295,10 @@ loadings_df <- read.csv(path_loadings) %>%
   mutate(Group = as.character(Group)) %>%
   left_join(biome_lookup, by = c("Group" = "biome_num"))
 
-# Metric data: add biome names, exclude Patagonian, remove NAs, keep non-negative TAC only
+# Metric data: exclude Patagonian, remove NAs, keep non-negative TAC only
 df <- read.csv(path_data) %>%
-  mutate(biome_num = as.character(biome_num)) %>%   # same type as in the look-up
-  left_join(biome_lookup, by = "biome_num") %>%
   filter(biome_name != "Patagonian") %>%
-  filter(!is.na(PC1_env2), !is.na(.data[[pc_col]]),
-         !is.na(TAC), !is.na(Variance), !is.na(Sens)) %>%
+  filter(!is.na(PC1_env2), !is.na(TAC), !is.na(Variance), !is.na(Sens)) %>%
   filter(TAC >= 0)
 
 biomes <- biome_order[biome_order %in% unique(df$biome_name)]
@@ -335,16 +313,13 @@ df_sub <- df %>%
 
 write.csv(df_sub, file = path_subsample, row.names = FALSE)
 
-# Working copy of the chosen axis, used by all models and plots below
-df_sub <- df_sub %>% mutate(PC = .data[[pc_col]])
-
 # Sanity checks: points per biome, and per biome and bin
 df_sub %>% count(biome_name)
 df_sub %>% count(biome_name, pc1_bin) %>% print(n = Inf)
 
 
 # ---- 6. Spatial autocorrelation ----------------------------------------------
-# Spline correlograms of the residuals of AC1 ~ PC give, per biome, the distance
+# Spline correlograms of the residuals of AC1 ~ PC1 give, per biome, the distance
 # (km) at which spatial correlation drops below `corr_cutoff`. This distance is
 # used for the RAC of all three metrics.
 
@@ -360,7 +335,7 @@ if (run_correlograms) {
     message("Computing correlogram threshold for biome: ", b)
     
     df_biome  <- df_sub %>% filter(biome_name == b)
-    mod_ref   <- lm(TAC ~ PC, data = df_biome)
+    mod_ref   <- lm(TAC ~ PC1_env2, data = df_biome)
     
     correlog <- ncf::spline.correlog(
       x      = as.numeric(df_biome$lon),
@@ -415,21 +390,21 @@ threshold_for <- function(b) correlog_results$threshold_distance[correlog_result
 
 # ---- 7. Model fitting and selection ------------------------------------------
 # For each response and biome, three RAC-corrected models are fitted:
-# null (RAC only), linear (PC + RAC) and quadratic (PC + PC^2 + RAC).
+# null (RAC only), linear (PC1 + RAC) and quadratic (PC1 + PC1^2 + RAC).
 # Selection is sequential: the quadratic model is chosen only if it improves
 # significantly on the linear model (nested F-test).
 
 # Fit the base model, compute the RAC from its residuals, fit the candidates
 fit_candidate_models <- function(df_biome, resp, threshold_distance) {
-  mod_base      <- lm(reformulate("PC", response = resp), data = df_biome)
+  mod_base      <- lm(reformulate("PC1_env2", response = resp), data = df_biome)
   df_biome$rac  <- compute_rac(mod_base, df_biome, threshold_distance)
   list(
     df_biome      = df_biome,
     mod_base      = mod_base,
     mod_null      = lm(reformulate("rac", response = resp), data = df_biome),
-    mod_linear    = lm(reformulate(c("PC", "rac"), response = resp),
+    mod_linear    = lm(reformulate(c("PC1_env2", "rac"), response = resp),
                        data = df_biome),
-    mod_quadratic = lm(reformulate(c("PC", "I(PC^2)", "rac"),
+    mod_quadratic = lm(reformulate(c("PC1_env2", "I(PC1_env2^2)", "rac"),
                                    response = resp), data = df_biome)
   )
 }
@@ -438,11 +413,11 @@ fit_candidate_models <- function(df_biome, resp, threshold_distance) {
 make_diag_plot <- function(df_biome, resp, b, mod_lin, mod_quad, best_model,
                            y_trans, digits, y_label) {
   
-  pc_range <- range(df_biome$PC, na.rm = TRUE)
+  pc1_range <- range(df_biome$PC1_env2, na.rm = TRUE)
   y_scale   <- get_y_breaks(df_biome[[resp]], digits = digits, trans = y_trans)
   
   newdata <- data.frame(
-    PC = seq(pc_range[1], pc_range[2], length.out = 1000),
+    PC1_env2 = seq(pc1_range[1], pc1_range[2], length.out = 1000),
     rac      = mean(df_biome$rac, na.rm = TRUE)
   )
   pred_lin  <- predict_ci(mod_lin,  newdata)
@@ -457,19 +432,19 @@ make_diag_plot <- function(df_biome, resp, b, mod_lin, mod_quad, best_model,
     sep = "<br>"
   )
   
-  ggplot(df_biome, aes(x = PC, y = .data[[resp]])) +
+  ggplot(df_biome, aes(x = PC1_env2, y = .data[[resp]])) +
     geom_point(alpha = 0.7, colour = "darkgrey", size = 0.8) +
-    geom_ribbon(data = pred_lin, aes(x = PC, ymin = lwr, ymax = upr),
+    geom_ribbon(data = pred_lin, aes(x = PC1_env2, ymin = lwr, ymax = upr),
                 fill = col_linear, alpha = 0.15, inherit.aes = FALSE) +
-    geom_ribbon(data = pred_quad, aes(x = PC, ymin = lwr, ymax = upr),
+    geom_ribbon(data = pred_quad, aes(x = PC1_env2, ymin = lwr, ymax = upr),
                 fill = col_quadratic, alpha = 0.15, inherit.aes = FALSE) +
-    geom_line(data = pred_lin, aes(x = PC, y = fit),
+    geom_line(data = pred_lin, aes(x = PC1_env2, y = fit),
               color = col_linear, linewidth = 1, inherit.aes = FALSE) +
-    geom_line(data = pred_quad, aes(x = PC, y = fit),
+    geom_line(data = pred_quad, aes(x = PC1_env2, y = fit),
               color = col_quadratic, linewidth = 1, inherit.aes = FALSE) +
     geom_vline(xintercept = 0, color = "grey40", linewidth = 0.5, linetype = "dashed") +
-    labs(title = b, subtitle = subtitle, x = pc_label, y = y_label) +
-    scale_x_continuous(limits = pc_range, oob = scales::censor,
+    labs(title = b, subtitle = subtitle, x = "Bioclimatic space (PC1)", y = y_label) +
+    scale_x_continuous(limits = pc1_range, oob = scales::censor,
                        expand = expansion(mult = 0.05)) +
     scale_y_continuous(trans = y_trans, breaks = y_scale$breaks,
                        labels = y_scale$labels) +
@@ -582,44 +557,44 @@ for (resp in responses) {
 
 # ---- 8. Final response curves and RAC-corrected statistics --------------------
 
-# Response-curve plot: points coloured along the PC axis (0 at the palette midpoint),
+# Response-curve plot: points coloured along PC1 (0 at the palette midpoint),
 # fitted line with 95% CI, optional parabola vertex and annotations.
 make_plot <- function(df_biome, mod, resp, y_label, y_trans, digits,
-                            pc_limits, palette, text_size = 7,
+                            pc1_limits, palette, text_size = 7,
                             vertex = NULL, annotations = NULL,
                             title = "", subtitle = NULL) {
   
-  pc_min     <- pc_limits$pc_min
-  pc_max     <- pc_limits$pc_max
+  pc1_min    <- pc1_limits$pc1_min
+  pc1_max    <- pc1_limits$pc1_max
   y_scale    <- get_y_breaks(df_biome[[resp]], digits = digits, trans = y_trans)
   y_min      <- min(df_biome[[resp]], na.rm = TRUE)
   y_max      <- max(df_biome[[resp]], na.rm = TRUE)
-  zero_point <- (0 - pc_min) / (pc_max - pc_min)   # position of PC = 0 in [0, 1]
+  zero_point <- (0 - pc1_min) / (pc1_max - pc1_min)   # position of PC1 = 0 in [0, 1]
   
   pred_df <- predict_ci(mod, data.frame(
-    PC = seq(min(df_biome$PC, na.rm = TRUE),
-             max(df_biome$PC, na.rm = TRUE), length.out = 1000),
+    PC1_env2 = seq(min(df_biome$PC1_env2, na.rm = TRUE),
+                   max(df_biome$PC1_env2, na.rm = TRUE), length.out = 1000),
     rac      = mean(df_biome$rac, na.rm = TRUE)
   ))
   
-  p <- ggplot(df_biome, aes(x = PC, y = .data[[resp]], color = PC)) +
+  p <- ggplot(df_biome, aes(x = PC1_env2, y = .data[[resp]], color = PC1_env2)) +
     geom_point(size = 1, alpha = 0.8, shape = 19) +
     geom_vline(xintercept = 0, color = "grey40", linewidth = 0.5, linetype = "dashed") +
-    # Centre PC = 0 on the palette midpoint, spread the other colours evenly
+    # Centre PC1 = 0 on the palette midpoint, spread the other colours evenly
     scale_color_gradientn(
       colors = palette,
-      limits = c(pc_min, pc_max),
+      limits = c(pc1_min, pc1_max),
       values = c(0, zero_point / 2, zero_point, (zero_point + 1) / 2, 1)
     ) +
-    labs(title = title, subtitle = subtitle, x = pc_label, y = y_label) +
-    scale_x_continuous(limits = c(pc_min, pc_max), oob = scales::censor,
+    labs(title = title, subtitle = subtitle, x = "Bioclimatic space (PC1)", y = y_label) +
+    scale_x_continuous(limits = c(pc1_min, pc1_max), oob = scales::censor,
                        expand = expansion(mult = 0.05)) +
     scale_y_continuous(trans = y_trans, breaks = y_scale$breaks, labels = y_scale$labels,
                        expand = expansion(mult = 0.05)) +
     coord_cartesian(clip = "off") +
-    geom_ribbon(data = pred_df, aes(x = PC, ymin = lwr, ymax = upr),
+    geom_ribbon(data = pred_df, aes(x = PC1_env2, ymin = lwr, ymax = upr),
                 fill = "grey60", alpha = 0.3, inherit.aes = FALSE) +
-    geom_line(data = pred_df, aes(x = PC, y = fit),
+    geom_line(data = pred_df, aes(x = PC1_env2, y = fit),
               color = "black", linewidth = 0.8, inherit.aes = FALSE) +
     theme_nature(base_size = text_size)
   
@@ -642,11 +617,11 @@ make_plot <- function(df_biome, mod, resp, y_label, y_trans, digits,
   if (!is.null(annotations)) {
     txt_size <- text_size / ggplot2::.pt
     p <- p +
-      annotate("text", x = pc_min, y = y_min, label = annotations$p_text,
+      annotate("text", x = pc1_min, y = y_min, label = annotations$p_text,
                hjust = -0.1, vjust = 1, size = txt_size, family = plot_font) +
-      annotate("text", x = pc_min, y = y_min, label = annotations$upper,
+      annotate("text", x = pc1_min, y = y_min, label = annotations$upper,
                hjust = -0.1, vjust = 6.5, size = txt_size, family = plot_font) +
-      annotate("text", x = pc_min, y = y_max, label = annotations$lower,
+      annotate("text", x = pc1_min, y = y_max, label = annotations$lower,
                hjust = -0.1, vjust = -1.0, size = txt_size, family = plot_font)
   }
   p
@@ -657,10 +632,10 @@ make_plot <- function(df_biome, mod, resp, y_label, y_trans, digits,
 # reversed, so an upward-opening parabola appears as a hump in the plots.
 get_vertex <- function(mod, df_biome) {
   coefs <- coef(mod)
-  if (!"I(PC^2)" %in% names(coefs) || coefs[["I(PC^2)"]] <= 0) return(NULL)
-  x <- -coefs[["PC"]] / (2 * coefs[["I(PC^2)"]])
+  if (!"I(PC1_env2^2)" %in% names(coefs) || coefs[["I(PC1_env2^2)"]] <= 0) return(NULL)
+  x <- -coefs[["PC1_env2"]] / (2 * coefs[["I(PC1_env2^2)"]])
   y <- as.numeric(predict(mod, newdata = data.frame(
-    PC = x, rac = mean(df_biome$rac, na.rm = TRUE))))
+    PC1_env2 = x, rac = mean(df_biome$rac, na.rm = TRUE))))
   list(x = x, y = y)
 }
 
@@ -708,12 +683,11 @@ for (resp in responses) {
       vertex_rows[[b]] <- data.frame(
         biome       = b,
         response    = resp,
-        PC_vertex   = round(vertex$x, 3),
+        PC1_vertex  = round(vertex$x, 3),
         resp_vertex = round(vertex$y, 3),
-        PC_min      = round(min(df_biome$PC, na.rm = TRUE), 3),
-        PC_max      = round(max(df_biome$PC, na.rm = TRUE), 3)
-      ) %>%
-        rename_with(~ sub("^PC_", paste0(pc_axis, "_"), .x))   # e.g. PC1_vertex
+        PC1_min     = round(min(df_biome$PC1_env2, na.rm = TRUE), 3),
+        PC1_max     = round(max(df_biome$PC1_env2, na.rm = TRUE), 3)
+      )
     }
     
     p <- make_plot(
@@ -721,7 +695,7 @@ for (resp in responses) {
       y_label    = y_labels[[resp]],
       y_trans    = y_trans_lookup[[resp]],
       digits     = digits_lookup[[resp]],
-      pc_limits  = get_pc_limits(df_biome),
+      pc1_limits = get_pc1_limits(df_biome),
       palette    = get_palette(b, loadings_df),
       vertex     = vertex,
       annotations = list(
@@ -733,7 +707,7 @@ for (resp in responses) {
     
     ggsave_logged(
       file.path(output_plot, resp,
-                paste0("ClimateSpace_", pc_axis, "_", resp, "_", b_num, ".svg")),
+                paste0("ClimateSpace_PC1_", resp, "_", b_num, ".svg")),
       p, width = 88, height = 67, units = "mm", dpi = 900
     )
   }
@@ -749,7 +723,7 @@ write.csv(rac_all,    file.path(output_tabl, "RAC_corrected_ALL.csv"), row.names
 write.csv(vertex_all, file.path(output_tabl, "Vertex_point.csv"),      row.names = FALSE)
 
 
-# ---- 9. Supplementary tables -------------------------------------------------
+# ---- 10. Supplementary tables ------------------------------------------------
 
 # Model selection (nested ANOVA)
 supp_table <- anova_combined %>%
