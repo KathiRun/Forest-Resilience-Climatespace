@@ -1,6 +1,11 @@
 # ==============================================================================
 # Multi-panel figure per functional biome
 #
+# Layout of each figure (2 x 2):
+#   a (top-left):     AC1 (TAC)  ~ PC1
+#   b (top-right):    Variance   ~ PC1
+#   c (bottom-left):  Sensitivity ~ PC1
+#   d (bottom-right): PCA biplot of the bioclimatic variables
 #
 # Key features:
 #   - PC1 is oriented per biome so that higher PC1 = warmer (temperature-related
@@ -22,7 +27,7 @@
 # Inputs:
 #   01_tidy_data/all_data_combined_subsampled_100perbin.csv
 #   04_table_outputs/Correlogram_threshold_distances.csv
-#   04_table_outputs/PCA_loadings.csv
+#   04_table_outputs/PCA/PCA_loadings.csv
 #   05_data_outputs/PCA/PCA_model_<g>_env2.rds
 #
 # Outputs:
@@ -42,6 +47,8 @@ library(patchwork)
 library(scales)
 library(spdep)
 library(ggrepel)
+library(flextable)   # supplementary loadings table (Word)
+library(officer)     # table borders (installed together with flextable)
 
 seed       <- 123
 sig_level  <- 0.05
@@ -81,8 +88,8 @@ direction_labels <- list(
 
 path_subsample <- here("01_tidy_data", "all_data_combined_subsampled_100perbin.csv")
 path_corr      <- here("04_table_outputs", "Correlogram_threshold_distances.csv")
-path_loadings  <- here("04_table_outputs", "PCA_loadings.csv")
-
+path_loadings  <- here("04_table_outputs", "PCA", "PCA_loadings.csv")
+                  
 path_pca_dir   <- here("05_data_outputs", "PCA")
 
 output_plot <- here("03_plots", "Figure_panels")
@@ -144,12 +151,9 @@ get_y_breaks <- function(y_values, n_breaks = 8, digits = NULL, trans = NULL) {
 # Palette after orientation: low -> high PC1
 #   temperature axis: cold (blue) -> warm (red)
 #   water axis:       dry (red)   -> wet (blue)
-get_palette <- function(axis_type) {
-  if (axis_type == "temperature") {
-    c("#313695", "#4575B4", "#ABD9E9", "#FFFFBF", "#FDAE61", "#D73027", "#A50026")
-  } else {
-    c("#A50026", "#D73027", "#FDAE61", "#FFFFBF", "#ABD9E9", "#4575B4", "#313695")
-  }
+# Palette along the oriented PC1: low (colder / wetter, blue) -> high (hotter / drier, red)
+get_palette <- function() {
+  c("#313695", "#4575B4", "#ABD9E9", "#FFFFBF", "#FDAE61", "#D73027", "#A50026")
 }
 
 theme_nature <- function(base_size = 7) {
@@ -238,20 +242,39 @@ loadings_df <- loadings_raw %>%
   left_join(biome_lookup, by = c("Group" = "biome_num")) %>%
   filter(!is.na(biome_name), biome_name != "Patagonian")
 
-axis_info <- loadings_df %>%
-  group_by(biome_name) %>%
-  summarise(
-    ss_temperature = sum(PC1[Variable %in% temp_vars]^2),
-    ss_water       = sum(PC1[Variable %in% water_vars]^2),
-    axis_type      = if_else(ss_temperature >= ss_water, "temperature", "water"),
-    key_var        = {
-      in_set <- Variable %in% (if (axis_type == "temperature") temp_vars else water_vars)
-      Variable[in_set][which.max(abs(PC1[in_set]))]
-    },
-    key_loading    = PC1[Variable == key_var],
-    flip           = key_loading < 0,
-    .groups = "drop"
-  )
+
+axis_spec <- tribble(
+  ~biome_name,                ~key_vars,       ~direction,  ~annotation,
+  "Boreal",                   "SR, MDTR",      "increase",  "\u2190 water- and light-related \u2192",
+  "Cool Temperate",           "SR, MDTR",      "increase",  "\u2190 water- and light-related \u2192",
+  "Temperate-Mediterranean",  "MAP, Aridity",  "decrease",  "\u2190 water- and light-related \u2192",
+  "Warm Temperate",           "MAP, Aridity",  "decrease",  "\u2190 water-related",
+  "East African",             "MAP, Aridity",  "decrease",  "\u2190 water-related",
+  "Sahelian-Subequatorial",   "MAP, Aridity",  "decrease",  "\u2190 water-related",
+  "Brazilian Tropical",       "MAP, Aridity",  "decrease",  "\u2190 water-related",
+  "Mesoamerican-Andean",      "MAP, Aridity",  "decrease",  "\u2190 water-related",
+  "Amazon Rainforest",        "MAP, Aridity",  "decrease",  "\u2190 water-related",
+  "Indomalayan",              "MAP, Aridity",  "decrease",  "\u2190 water-related",
+  "African Rainforest",       "MAP, Aridity",  "decrease",  "\u2190 water-related"
+)
+
+# Summed PC1 loading of the given variables in one biome
+sum_loading <- function(b, vars) {
+  ld <- loadings_df[loadings_df$biome_name == b, ]
+  stopifnot(all(vars %in% ld$Variable))
+  sum(ld$PC1[ld$Variable %in% vars])
+}
+
+axis_info <- axis_spec %>%
+  rowwise() %>%
+  mutate(
+    key_loading = sum_loading(biome_name, trimws(strsplit(key_vars, ",")[[1]])),
+    # flip so that the key variables increase / decrease with PC1 as specified
+    flip        = if (direction == "increase") key_loading < 0 else key_loading > 0,
+    axis_label  = if (annotation == "") "Bioclimatic gradient PC1" else
+      paste0("Bioclimatic gradient PC1, ", annotation)
+  ) %>%
+  ungroup()
 
 print(axis_info)   # check: axis type and flip per biome
 write.csv(axis_info, file.path(output_tabl, "PC1_orientation_per_biome.csv"),
@@ -271,8 +294,6 @@ df_sub <- read.csv(path_subsample) %>%
 
 biomes <- biome_order[biome_order %in% unique(df_sub$biome_name)]
 
-
-# ---- 6. Plot functions -------------------------------------------------------
 
 # Response curve; annotation: p-value, stars and adjusted R2 of the selected model
 make_plot <- function(df_biome, mod, resp, x_label, palette, annotations,
@@ -391,8 +412,8 @@ for (b in biomes) {
   info      <- axis_info %>% filter(biome_name == b)
   b_num     <- biome_lookup$biome_num[biome_lookup$biome_name == b]
   df_biome0 <- df_sub %>% filter(biome_name == b)
-  palette   <- get_palette(info$axis_type)
-  x_label   <- paste0("Bioclimatic gradient PC1, ", info$axis_type, "-related \u2192")
+  palette   <- get_palette()
+  x_label   <- info$axis_label
   
   plots <- list()
   
@@ -415,7 +436,7 @@ for (b in biomes) {
     )
     
     stats_rows[[paste(b, resp)]] <- data.frame(
-      biome = b, response = resp, axis_type = info$axis_type, flipped = info$flip,
+      biome = b, response = resp, key_vars = info$key_vars, direction = info$direction, flipped = info$flip,
       selected_model = fit$selected, F_overall = a_overall$F,
       df_num = a_overall$df, df_denom = a_overall$res_df,
       p_overall = a_overall$p, adj_R2 = adj_r2
@@ -438,9 +459,62 @@ for (b in biomes) {
   # Nature Communications: 180 mm = full page width
   ggsave_logged(file.path(output_plot, paste0(fname, ".svg")), panel,
                 width = 180, height = 135, units = "mm")
-  ggsave_logged(file.path(output_plot, paste0(fname, ".pdf")), panel,
-                width = 180, height = 135, units = "mm", device = cairo_pdf)
+  ggsave_logged(file.path(output_plot, paste0(fname, ".jpg")), panel,
+                width = 180, height = 135, units = "mm", dpi = 300)
 }
 
 write.csv(bind_rows(stats_rows), file.path(output_tabl, "Panel_statistics.csv"),
           row.names = FALSE)
+
+
+# ---- 8. Supplementary table: PCA loadings per biome ---------------------------
+# Columns: Biome | Variable | PC1 | PC2 | PC1 axis. PC1 loadings carry the same sign
+# flip as the figure panels (higher PC1 = drier / hotter / more solar radiation), so
+# table and biplots agree; PC2 is unchanged. The last column repeats the annotation
+# from `axis_spec`. Biomes follow `biome_order`; variables keep the PCA input order.
+
+table_show_annotation <- FALSE   # FALSE = table without the "PC1 axis" column
+
+var_order <- c("MAT", "SR", "MAP", "GSL", "Aridity", "MDTR", "PS", "MINT")
+
+loadings_table <- loadings_df %>%
+  left_join(axis_info %>% select(biome_name, flip, annotation), by = "biome_name") %>%
+  mutate(PC1 = if_else(flip, -PC1, PC1),          # same orientation as the figures
+         biome_name = factor(biome_name, levels = biome_order),
+         Variable   = factor(Variable, levels = var_order)) %>%
+  filter(!is.na(biome_name)) %>%
+  arrange(biome_name, Variable) %>%
+  transmute(
+    Biome       = as.character(biome_name),
+    Variable    = as.character(Variable),
+    PC1         = sprintf("%.2f", PC1),
+    PC2         = sprintf("%.2f", PC2),
+    `PC1 axis`  = annotation
+  )
+if (!table_show_annotation) loadings_table <- select(loadings_table, -`PC1 axis`)
+
+# Rows of each biome: merged Biome / annotation cells, thicker line between biomes
+biome_rows <- split(seq_len(nrow(loadings_table)),
+                    factor(loadings_table$Biome, levels = unique(loadings_table$Biome)))
+group_ends <- head(vapply(biome_rows, max, numeric(1)), -1)
+
+ft_loadings <- flextable(loadings_table)
+for (idx in biome_rows) {
+  ft_loadings <- merge_at(ft_loadings, i = idx, j = "Biome")
+  if (table_show_annotation) ft_loadings <- merge_at(ft_loadings, i = idx, j = "PC1 axis")
+}
+
+ft_loadings <- ft_loadings %>%
+  theme_box() %>%
+  font(fontname = plot_font, part = "all") %>%
+  fontsize(size = 9, part = "all") %>%
+  align(align = "center", part = "all") %>%
+  align(j = "Biome", align = "left", part = "body") %>%
+  valign(j = "Biome", valign = "center", part = "body") %>%
+  bold(part = "header") %>%
+  hline(i = group_ends, border = officer::fp_border(color = "black", width = 2),
+        part = "body") %>%
+  autofit()
+
+save_as_docx(ft_loadings,
+             path = file.path(output_tabl, "Supplementary_Table_PCA_Loadings.docx"))
