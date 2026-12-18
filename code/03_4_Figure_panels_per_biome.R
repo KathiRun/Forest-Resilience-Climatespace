@@ -16,8 +16,6 @@
 #     adjusted R2 of the selected (RAC-corrected) model.
 #   - Font sizes are unchanged (7 pt).
 #
-# Run order: 1) PCA script, 2) the resilience-vs-PC1 script (it writes the
-# subsampled data and the correlogram threshold distances used here), 3) this script.
 #
 # Inputs:
 #   01_tidy_data/all_data_combined_subsampled_100perbin.csv

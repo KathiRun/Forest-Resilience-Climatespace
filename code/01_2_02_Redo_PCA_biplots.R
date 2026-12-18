@@ -1,5 +1,5 @@
 # ==============================================================================
-# Redraw the PCA biplots from the saved PCA models (publication version)
+# Create PCA biplot figures from the saved PCA models
 #
 # Description:
 #   Redraws the biplot of each functional biome (grps90 = 1-12) from the PCA
@@ -17,7 +17,7 @@
 #   3. Redraw the biplot of each biome
 #
 # Inputs:
-#   05_data_outputs/PCA/PCA_model_<g>_<env_set>.rds   (from 01_2; missing files are skipped)
+#   05_data_outputs/PCA/PCA_model_<g>_<env_set>.rds
 #
 # Outputs:
 #   03_plots/PCA/PCA_biplot_redo_<g>_<env_set>.png
